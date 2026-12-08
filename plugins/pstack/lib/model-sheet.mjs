@@ -45,3 +45,12 @@ export function hasExactSheetLine(textOrLines, line) {
 export function isSessionHookOff(textOrLines) {
   return hasExactSheetLine(textOrLines, "session hook: off");
 }
+
+// The git switches, mirrored in sheet.awk's sheet_switches() and
+// session-start.ps1: a switch is forwarded as the constant line `<key>: off`
+// when that exact line is in the sheet, and sheet text never reaches the output.
+const GIT_SWITCHES = ["commits", "pull requests"];
+
+export function gitSwitchLines(textOrLines) {
+  return GIT_SWITCHES.map((key) => `${key}: off`).filter((line) => hasExactSheetLine(textOrLines, line));
+}

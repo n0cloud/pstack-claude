@@ -26,7 +26,7 @@ OMP provides its own subagent roster and model selection. Use the agents and mod
 
 OMP's `/loop` is an interactive session command, not a subagent tool. For a recurring interactive workflow, provide the user with the appropriate `/loop` command rather than emulating it with a sleep loop. If the current host does not expose it, follow that host's available scheduling mechanism or report the limitation.
 
-The plugin injects its routing instruction before each main-agent turn and this mapping pointer into main and subagent turns. Restart a session after changing `session hook` to clear previously injected context. The Pi extension and its agent tools are not loaded by the OMP marketplace plugin.
+The plugin injects its routing instruction before each main-agent turn and this mapping pointer into main and subagent turns. Restart a session after changing `session hook` to clear previously injected context. The plugin also adds the sheet's exact `commits: off` and `pull requests: off` lines to every main and subagent turn, with routing on or off, and poteto-mode's rule says what each means. The Pi extension and its agent tools are not loaded by the OMP marketplace plugin.
 
 OMP's marketplace skill discovery does not apply pstack's `paths` frontmatter as a file-triggered invocation rule. Invoke `typescript-best-practices` explicitly for TypeScript work when applicable.
 

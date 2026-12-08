@@ -2,12 +2,15 @@
 // form tools/runtimes.mjs declares for it. Off drops the mandate. A hook that
 // injects the sheet's role lines keeps them with it off, since nothing else
 // may put them in front of the agent (#640, #654, #670). Only a hook that
-// takes nothing from the sheet may inject nothing with it off, or keep its
-// other text.
+// takes no model or role lines from the sheet may inject nothing with it off,
+// or keep its other text. A hook that also forwards the sheet's switch lines
+// (`commits: off`, `pull requests: off`) says so with `switches`, and forwards
+// them with the session hook off too, since the agent cannot read them.
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 import { OBLIGED, SESSION_HOOK_OFF_FORMS } from "../tools/runtimes.mjs";
+import { gitSwitchBlock } from "./session-hook-sheets.mjs";
 
 const { roles: modelRoles } = JSON.parse(readFileSync(new URL("../plugins/pstack/models.json", import.meta.url), "utf8"));
 
@@ -28,7 +31,7 @@ export const everyRoleSheet = (model, panel = model) =>
 // nothing from the sheet. A runtime that does not declare `tests` as proving
 // its form throws, so a call cannot run under a form no row declares, and
 // tests/runtime-obligations.test.mjs fails a declared file that never calls.
-export function sessionHookOffCases(runtime, tests, { run, mandate, sheet, roles = [] }) {
+export function sessionHookOffCases(runtime, tests, { run, mandate, sheet, roles = [], switches = false }) {
   const declared = OBLIGED.find((subject) => subject.name === runtime)?.sessionHookOff;
   if (declared?.cases !== tests && declared?.windowsCases !== tests) {
     throw new Error(`tools/runtimes.mjs does not declare ${tests} as proving what session hook: off does on ${runtime}`);
@@ -63,4 +66,18 @@ export function sessionHookOffCases(runtime, tests, { run, mandate, sheet, roles
     if (form === "silent") expect(off).toBe("");
     else expect(off.trim()).not.toBe("");
   });
+
+  if (switches) {
+    test(`${runtime}: session hook: off keeps the switch lines it forwards`, async () => {
+      const lines = ["commits: off", "pull requests: off"];
+      const block = gitSwitchBlock(lines);
+      const on = await run(`${sheet}${lines.join("\n")}\nsession hook: on\n`);
+      const off = await run(`${sheet}${lines.join("\n")}\nsession hook: off\n`);
+      expect(on).toContain(block);
+      expect(off).toContain(block);
+      expect(off).not.toContain(mandate);
+      // Only the sheet's exact lines change what a hook forwards.
+      expect(await run(`${sheet}commits: OFF\nsession hook: off\n`)).not.toContain("commits: OFF");
+    });
+  }
 }
