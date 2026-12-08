@@ -31,6 +31,7 @@ The remaining triggers live only here:
 - Bot review comments → judge each on its merits, per [`bugbot-triage.md`](references/bugbot-triage.md).
 - Deploying to a managed platform (Railway, Fly, Vercel, Heroku, and the like) → load that platform's skill, project-local or installed, before running its CLI, the same way Shipping step 1 resolves the forge before the first PR operation.
 - A defect found mid-task → severity decides its artifact, not where it turned up. A correctness or data gap gets a tracked issue even when it surfaces while writing a closure doc; a cosmetic margin can stay in the doc.
+- `commits: off` in `pstack-models.md` → leave the finished change uncommitted in the user's checkout, and list the changed files in the reply. Steps that commit, rebase, push, or open or land a PR become `skip: commits off`. Bring a delegate's worktree commits into the checkout uncommitted with `git diff --binary <base> <branch> | git apply`, then remove its worktree and branch. Copy your uncommitted changes into a delegate's worktree instead of committing them. `pull requests: off` → commit on a local branch, but push nothing and open no PR. The reply names the branch and its commits, and steps that push, open, babysit, or land a PR become `skip: pull requests off`. A task that asks for a commit or a PR overrides the line for that task. Name an off line in every delegate's kickoff, since some runtimes hide the sheet from delegates, and say it overrides `worker.md`'s PR rules.
 - Long or unattended work → **show-me-your-work**.
 
 ## Principles

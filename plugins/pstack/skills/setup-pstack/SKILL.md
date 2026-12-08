@@ -1,6 +1,6 @@
 ---
 name: setup-pstack
-description: Configure which models pstack uses per role. Detects available models and writes the current runtime's override sheet. Use for /setup-pstack, "configure pstack models", changing pstack's model choices, or turning the SessionStart hook on or off.
+description: Configure which models pstack uses per role. Detects available models and writes the current runtime's override sheet. Use for /setup-pstack, "configure pstack models", changing pstack's model choices, turning the SessionStart hook on or off, or stopping pstack from committing or opening pull requests.
 ---
 
 # Setup pstack
@@ -47,9 +47,17 @@ Show every role with its current model, marking any real slug not in the detecte
 
 Then ask for the default reasoning effort, the `default effort` line. It is `session`, which keeps the parent session's effort, or one of the levels in [Models](#models). Start from the default listed there. Every role value without a suffix runs at it. Then ask whether any role should run at another level. A role value may carry one after its slug, as in `<slug> @xhigh`; panel entries take their own, as in `<slug> @xhigh, <slug> @max`. Each level is passed as the dispatch's effort, so the choice holds without changing the session. Leave the suffix off for the default effort.
 
-### 4. Choose whether the session hook routes tasks
+### 4. Choose the session hook, commits, and pull requests
 
 On Claude Code, the plugin's `SessionStart` hook injects the poteto-mode mandate on startup, resume, clear, and compact. Ask whether to keep the hook. The default is on. The answer is the `session hook` line in the current runtime's sheet: `on` or `off`. With no sheet or no line, the hook injects. The line is inert on other runtimes without a pstack routing hook. On Claude Code, and on Codex, GitHub Copilot, Muse, Antigravity, and Vibe when the runtime passes the variable to its hooks, an environment that sets `PSTACK_SESSION_HOOK=off` keeps the hook off whatever the sheet says. A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) starts with an empty home, so a user sheet written there does not reach the next session. To keep the hook off there, tell the user to set `PSTACK_SESSION_HOOK=off` in the cloud environment's settings or to commit a project sheet.
+
+Then ask how far pstack takes a finished change. Each answer writes the `commits` and `pull requests` lines. The first answer is the default.
+
+- Commit and open pull requests. Write `commits: on` and `pull requests: on`.
+- Commit on a local branch, but push nothing and open no pull request. Write `commits: on` and `pull requests: off`.
+- Leave the change uncommitted in the user's checkout. Write `commits: off` and `pull requests: off`.
+
+A missing line, or any value other than `off`, leaves that behavior on. An explicit request in a task, such as "open a PR", overrides either line for that task. [poteto-mode's Non-negotiables](../poteto-mode/SKILL.md#non-negotiables) state the full rule. Unlike the `session hook` line, these lines apply on every runtime that has a sheet.
 
 ### 5. Validate
 
@@ -62,7 +70,7 @@ Write the current runtime's sheet with the shape below. Overwrite the whole file
 ```markdown
 # pstack model configuration
 
-Per-role model overrides for pstack skills. Each pstack SKILL.md names its defaults in a Models section; the values here override those defaults. Delete a line to fall back to the skill default. A value of `inherit-parent` or `auto` runs that role on the parent session's model (the `Agent` call omits `model`); an alias entry in a panel list still counts toward that panel's fan-out. A model may carry a reasoning effort, as in `opus @xhigh` (levels: low, medium, high, xhigh, max); the role's subagent then runs at that level, each entry of a panel list on its own. `default effort` sets the level for a value without one; `session` uses the runtime's platform mapping to start from the parent session's effort. On Codex this requires active-turn metadata or an explicit effort choice. `session hook: off` stops the supported runtime's pstack routing hook from injecting the poteto-mode mandate; any other value, or no line, leaves it on. Setting `PSTACK_SESSION_HOOK=off` in the environment also keeps the hook off on Claude Code, and on Codex, GitHub Copilot, Muse, Antigravity, and Vibe when the runtime passes the variable to its hooks; MiniMax Code passes its hooks a fixed set of variables, and the Pi, OMP, and OpenCode 2 plugins read only the sheet.
+Per-role model overrides for pstack skills. Each pstack SKILL.md names its defaults in a Models section; the values here override those defaults. Delete a line to fall back to the skill default. A value of `inherit-parent` or `auto` runs that role on the parent session's model (the `Agent` call omits `model`); an alias entry in a panel list still counts toward that panel's fan-out. A model may carry a reasoning effort, as in `opus @xhigh` (levels: low, medium, high, xhigh, max); the role's subagent then runs at that level, each entry of a panel list on its own. `default effort` sets the level for a value without one; `session` uses the runtime's platform mapping to start from the parent session's effort. On Codex this requires active-turn metadata or an explicit effort choice. `session hook: off` stops the supported runtime's pstack routing hook from injecting the poteto-mode mandate; any other value, or no line, leaves it on. Setting `PSTACK_SESSION_HOOK=off` in the environment also keeps the hook off on Claude Code, and on Codex, GitHub Copilot, Muse, Antigravity, and Vibe when the runtime passes the variable to its hooks; MiniMax Code passes its hooks a fixed set of variables, and the Pi, OMP, and OpenCode 2 plugins read only the sheet. `commits: off` makes pstack leave its finished change uncommitted, with no push and no pull request, and `pull requests: off` makes it commit on a local branch without pushing or opening a pull request; any other value, or no line, leaves each on.
 
 feature, refactoring: sonnet
 bug-fix: opus
@@ -79,6 +87,8 @@ no-comments reviewer: opus
 
 default effort: session
 session hook: on
+commits: on
+pull requests: on
 ```
 
 ### 7. Wire it in
@@ -87,7 +97,7 @@ On Claude Code, if `<config>/CLAUDE.md` does not already include `<config>/pstac
 
 ### 8. Confirm
 
-Tell the user where the override was written, how its model rows load, and whether the plugin hook is on. When `PSTACK_SESSION_HOOK` is `off` in the environment on Claude Code, or on Codex, GitHub Copilot, Muse, Antigravity, or Vibe when the runtime passes the variable to its hooks, say that it keeps the hook off over the sheet. MiniMax Code passes its hooks a fixed set of variables, and the Pi, OMP, and OpenCode 2 plugins read only the sheet, so do not report it there. Re-running this skill updates the override sheet.
+Tell the user where the override was written, how its model rows load, whether the plugin hook is on, and whether commits and pull requests are on. When `PSTACK_SESSION_HOOK` is `off` in the environment on Claude Code, or on Codex, GitHub Copilot, Muse, Antigravity, or Vibe when the runtime passes the variable to its hooks, say that it keeps the hook off over the sheet. MiniMax Code passes its hooks a fixed set of variables, and the Pi, OMP, and OpenCode 2 plugins read only the sheet, so do not report it there. Re-running this skill updates the override sheet.
 
 ### 9. Offer a verification skill (optional)
 

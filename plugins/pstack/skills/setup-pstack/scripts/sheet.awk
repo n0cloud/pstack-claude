@@ -89,6 +89,18 @@ function sheet_value(line) {
   return sheet_trim(substr(line, index(line, ":") + 1))
 }
 
+function sheet_switches(    keys, n, i, j, out) {
+  n = split("commits|pull requests", keys, "|")
+  out = ""
+  for (i = 1; i <= n; i++)
+    for (j = 1; j <= SHEET_N; j++)
+      if (SHEET[j] == keys[i] ": off") {
+        out = out (out == "" ? "" : "\n") keys[i] ": off"
+        break
+      }
+  return out
+}
+
 # Parses SHEET. VALUE[role] is the last line's value for each known role, and
 # VALUE["default effort"] the default effort. Returns what is wrong with the
 # sheet as "; "-separated problems, or "" when it is well formed: a missing

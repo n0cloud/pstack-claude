@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pstack from "../plugins/pstack/omp/index.mjs";
 import { RUNTIMES, validateOmpPackage } from "../tools/runtimes.mjs";
-import { sheetCasesFor, writeSheet } from "./session-hook-sheets.mjs";
+import { gitSwitchBlock, gitSwitchCases, sheetCasesFor, writeSheet } from "./session-hook-sheets.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const plugin = join(root, "plugins/pstack");
@@ -79,6 +79,42 @@ describe("OMP marketplace plugin", () => {
       expect(run().main.systemPrompt[1]).not.toContain("<EXTREMELY_IMPORTANT>");
       writeFileSync(sheet, "session hook: on\n");
       expect(run().main.systemPrompt[1]).toContain("<EXTREMELY_IMPORTANT>");
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("sheet switch lines", () => {
+  test("reach main and subagent turns with routing on and off, and nothing else changes", () => {
+    const home = mkdtempSync(join(tmpdir(), "pstack-omp-switches-"));
+    try {
+      mkdirSync(join(home, ".omp"));
+      const sheet = join(home, ".omp", "pstack-models.md");
+      const script = `import pstack from ${JSON.stringify(new URL("../plugins/pstack/omp/index.mjs", import.meta.url).href)};
+        const handlers = new Map(); pstack({on: (name, fn) => handlers.set(name, fn)});
+        const before = handlers.get("before_agent_start"); const turn = (kind) => before({systemPrompt: []}, {agent: {kind}}).systemPrompt;
+        console.log(JSON.stringify({main: turn("main"), sub: turn("sub")}));`;
+      const run = (contents, routingOff) => {
+        rmSync(sheet, { recursive: true, force: true });
+        writeSheet(sheet, routingOff ? `${contents}${contents.endsWith("\n") ? "" : "\n"}session hook: off\n` : contents);
+        const result = spawnSync(process.execPath, ["-e", script], { env: { PATH: process.env.PATH, HOME: home }, encoding: "utf8" });
+        expect(result.status).toBe(0);
+        return JSON.parse(result.stdout);
+      };
+      const plain = run("future role: x\n", false);
+      const plainOff = run("future role: x\n", true);
+      expect(plain.main[0]).toContain("<EXTREMELY_IMPORTANT>");
+      expect(plainOff.main[0]).not.toContain("<EXTREMELY_IMPORTANT>");
+      for (const { name, sheet: contents, forwarded: lines } of gitSwitchCases) {
+        for (const routingOff of typeof contents === "string" ? [false, true] : [false]) {
+          const got = run(contents, routingOff);
+          const want = routingOff ? plainOff : plain;
+          const tail = lines.length ? [`\n${gitSwitchBlock(lines)}`] : [];
+          expect({ name, routingOff, main: got.main }).toEqual({ name, routingOff, main: want.main.map((text) => text + tail.join("")) });
+          expect({ name, routingOff, sub: got.sub }).toEqual({ name, routingOff, sub: plain.sub.map((text) => text + tail.join("")) });
+        }
+      }
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

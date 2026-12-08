@@ -3,9 +3,6 @@
 # closing tag. Run after json.awk and setup-pstack's sheet.awk, with the sheet
 # as input, -v found=<1 when the sheet exists>, -v off=<1 when the session hook
 # is off>, and PSTACK_HOOKS=<this directory> in the environment.
-# With the session hook off, the context is a valid sheet's note and role lines
-# alone, without the mandate or the Copilot notes, and with no valid sheet
-# nothing is printed.
 # Only a valid sheet's known role lines reach the context, rebuilt from their
 # checked values, so no other text in the sheet does.
 { sheet_add($0) }
@@ -18,9 +15,12 @@ END {
     for (i = 1; i <= n; i++) saved = saved "\n" roles[i] ": " VALUE[roles[i]]
     if ("default effort" in VALUE) saved = saved "\ndefault effort: " VALUE["default effort"]
   }
+  switches = sheet_switches()
+  if (switches != "") switches = hook_text("session-start-git-switches.md") "\n" switches
   if (off) {
-    if (problems != "") exit
-    body = saved
+    if (problems != "" && switches == "") exit
+    body = problems == "" ? saved : ""
+    if (switches != "") body = body (body == "" ? "" : "\n\n") switches
   } else {
     notes = hook_text("session-start-copilot.md")
     if (problems == "") notes = notes "\n\n" saved
@@ -28,6 +28,7 @@ END {
       if (found) notes = notes "\n\nsheet invalid: " problems
       notes = notes "\n\n" hook_text("session-start-copilot-setup.md")
     }
+    if (switches != "") notes = notes "\n\n" switches
     body = hook_text("session-start-context.md")
     close_tag = "</EXTREMELY_IMPORTANT>"
     i = index(body, close_tag)

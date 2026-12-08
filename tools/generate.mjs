@@ -828,9 +828,12 @@ function overrideSheetBlock(models) {
     "`default effort` sets the level for a value without one; `session` uses the runtime's platform mapping to start from the parent session's effort. On Codex this requires active-turn metadata or an explicit effort choice. " +
     "`session hook: off` stops the supported runtime's pstack routing hook from injecting the poteto-mode mandate; " +
     "any other value, or no line, leaves it on. " +
-    envOptOutSheetSentence() + "\n\n" +
+    envOptOutSheetSentence() + " " +
+    "`commits: off` makes pstack leave its finished change uncommitted, with no push and no pull request, " +
+    "and `pull requests: off` makes it commit on a local branch without pushing or opening a pull request; " +
+    "any other value, or no line, leaves each on.\n\n" +
     rows +
-    `\n\ndefault effort: ${models.defaultEffort}\nsession hook: on`
+    `\n\ndefault effort: ${models.defaultEffort}\nsession hook: on\ncommits: on\npull requests: on`
   );
 }
 

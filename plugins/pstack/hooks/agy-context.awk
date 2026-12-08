@@ -38,6 +38,8 @@ END {
     }
     if (role_lines != "") body = paragraph(body, hook_text("session-start-agy-sheet.md") "\n" role_lines)
     if (ignored != "") body = paragraph(body, hook_text("session-start-agy-ignored.md") ignored)
+    switches = sheet_switches()
+    if (switches != "") body = paragraph(body, hook_text("session-start-git-switches.md") "\n" switches)
   }
   if (body == "") {
     print "{}"

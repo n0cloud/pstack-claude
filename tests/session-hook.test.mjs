@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { agentSkills } from "../tools/generate.mjs";
 import { MUSE_HOOKS, SESSION_START_STATUS, sheetReadersIn } from "../tools/runtimes.mjs";
-import { roleCases, sessionHookValues, sheetCasesFor, writeSheet } from "./session-hook-sheets.mjs";
+import { gitSwitchBlock, gitSwitchCases, gitSwitchNote, roleCases, sessionHookValues, sheetCasesFor, writeSheet } from "./session-hook-sheets.mjs";
 
 const pluginRoot = fileURLToPath(new URL("../plugins/pstack/", import.meta.url));
 const mandate = readFileSync(join(pluginRoot, "hooks/session-start-context.md"), "utf8");
@@ -855,6 +855,94 @@ describe("a plugin root with a backslash", () => {
       }
     } finally {
       rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("sheet switch lines in the Copilot, Muse, and Antigravity hooks", () => {
+  const hookOff = { PSTACK_SESSION_HOOK: "off" };
+
+  const copilotCtx = (sheet, env) => {
+    const r = runHook("copilot", sheet, undefined, env);
+    expect({ status: r.status, err: r.err }).toEqual({ status: 0, err: "" });
+    return r.out ? JSON.parse(r.out).additionalContext : "";
+  };
+  const base = copilotContext(validSheet());
+  const end = base.lastIndexOf(close);
+  const baseRoles = `${sheetNote}\n\n${sheetLines().join("\n")}`;
+  const stringSheet = (sheet) => typeof sheet === "string" && !sheet.startsWith("\ufeff");
+
+  for (const { name, sheet, forwarded: lines } of gitSwitchCases) {
+    test(`Copilot with a valid sheet and the hook on, for a sheet with ${name}`, () => {
+      if (!stringSheet(sheet)) return;
+      expect(copilotCtx(validSheet() + sheet)).toBe(lines.length ? `${base.slice(0, end)}\n${gitSwitchBlock(lines)}\n${base.slice(end)}` : base);
+    });
+
+    test(`Copilot with a valid sheet and the hook off, for a sheet with ${name}`, () => {
+      if (!stringSheet(sheet)) return;
+      expect(copilotCtx(validSheet() + sheet, hookOff)).toBe(`${baseRoles}\n${lines.length ? `\n${gitSwitchBlock(lines)}\n` : ""}`);
+    });
+
+    test(`Copilot with an invalid sheet and the hook on, for a sheet with ${name}`, () => {
+      const ctx = copilotCtx(sheet);
+      expect(ctx).toContain(setupNote);
+      expect(ctx.includes(gitSwitchNote)).toBe(lines.length > 0);
+      if (lines.length) expect(ctx).toContain(`\n\n${gitSwitchBlock(lines)}\n${close}`);
+    });
+
+    test(`Copilot with an invalid sheet and the hook off prints only the switch lines, for a sheet with ${name}`, () => {
+      expect(copilotCtx(sheet, hookOff)).toBe(lines.length ? `${gitSwitchBlock(lines)}\n` : "");
+    });
+
+    test(`Muse with the hook on, for a sheet with ${name}`, () => {
+      const r = runMuseHook(sheet);
+      expect({ status: r.status, err: r.err }).toEqual({ status: 0, err: "" });
+      expect(r.out).toBe(museMandate + (lines.length ? `\n${gitSwitchNote}\n${lines.join("\n")}\n` : ""));
+    });
+
+    test(`Muse with the hook off, for a sheet with ${name}`, () => {
+      const r = runMuseHook(sheet, hookOff);
+      expect({ status: r.status, err: r.err }).toEqual({ status: 0, err: "" });
+      expect(r.out).toBe(lines.length ? `${gitSwitchNote}\n${lines.join("\n")}\n` : "");
+    });
+
+    test(`Antigravity with the hook on, for a sheet with ${name}`, () => {
+      expect(agySystemMessage(sheet)).toBe(agyMandate.trimEnd() + (lines.length ? `\n\n${gitSwitchBlock(lines)}` : ""));
+    });
+
+    test(`Antigravity with the hook off, for a sheet with ${name}`, () => {
+      const r = runHook("agy", sheet, undefined, hookOff);
+      expect({ status: r.status, err: r.err }).toEqual({ status: 0, err: "" });
+      expect(JSON.parse(r.out)).toEqual(lines.length ? { injectSteps: [{ systemMessage: { systemMessage: gitSwitchBlock(lines) } }] } : {});
+    });
+  }
+
+  test("Muse puts the switch lines after the saved role lines, with the hook on and off", () => {
+    const sheet = "commits: off\nbug-fix: muse-wonder-1.0\n";
+    const roles = `${museSheetNote}bug-fix: muse-wonder-1.0\n`;
+    const block = `${gitSwitchNote}\ncommits: off\n`;
+    expect(runMuseHook(sheet).out).toBe(`${museMandate}\n${roles}\n${block}`);
+    expect(runMuseHook(sheet, hookOff).out).toBe(`${roles}\n${block}`);
+  });
+
+  test("Antigravity puts the switch lines after the role lines and the ignored roles", () => {
+    expect(agySystemMessage("pull requests: off\nbug-fix: pro\nhillclimb: nope\n")).toBe(
+      `${agyMandate.trimEnd()}\n\n${agySheetNote}\nbug-fix: pro\n\n${agyIgnoredNote}\nhillclimb\n\n${gitSwitchBlock(["pull requests: off"])}`,
+    );
+  });
+
+  test("a sheet that turns the session hook off still forwards the switch lines", () => {
+    const sheet = "session hook: off\ncommits: off\n";
+    expect(copilotCtx(sheet)).toBe(`${gitSwitchBlock(["commits: off"])}\n`);
+    expect(runMuseHook(sheet).out).toBe(`${gitSwitchNote}\ncommits: off\n`);
+    expect(agySystemMessage(sheet)).toBe(gitSwitchBlock(["commits: off"]));
+  });
+
+  test("the other shell hooks print the same with the switch lines as without", () => {
+    for (const key of ["claude with CLAUDE_CONFIG_DIR", "codex with CODEX_HOME", "minimax with MINIMAX_DATA_DIR exported", "vibe with VIBE_HOME"]) {
+      const plain = runHook(key, "bug-fix: m-1\n");
+      expect(plain.out).not.toBe("");
+      expect(runHook(key, "bug-fix: m-1\ncommits: off\npull requests: off\n")).toEqual(plain);
     }
   });
 });

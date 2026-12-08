@@ -490,6 +490,93 @@ const rules = [
     phrase:
       "When the session cannot wake itself after the turn ends, there is no wake mechanism to pick. Say so before the first iteration, and run only while the turn is active.",
   },
+  {
+    source: "sheet git switches: commits off leaves the finished change uncommitted",
+    file: "poteto-mode/SKILL.md",
+    phrase: "`commits: off` in `pstack-models.md` → leave the finished change uncommitted in the user's checkout, and list the changed files in the reply.",
+  },
+  {
+    source: "sheet git switches: commits off skips every git step, push and PR included",
+    file: "poteto-mode/SKILL.md",
+    phrase: "Steps that commit, rebase, push, or open or land a PR become `skip: commits off`.",
+  },
+  {
+    source: "sheet git switches: a delegate's scratch commits reach the user's checkout uncommitted",
+    file: "poteto-mode/SKILL.md",
+    phrase: "Bring a delegate's worktree commits into the checkout uncommitted with `git diff --binary <base> <branch> | git apply`, then remove its worktree and branch.",
+  },
+  {
+    source: "sheet git switches: a delegate gets the lead's uncommitted changes by copy",
+    file: "poteto-mode/SKILL.md",
+    phrase: "Copy your uncommitted changes into a delegate's worktree instead of committing them.",
+  },
+  {
+    source: "sheet git switches: pull requests off keeps commits on a local branch",
+    file: "poteto-mode/SKILL.md",
+    phrase: "`pull requests: off` → commit on a local branch, but push nothing and open no PR. The reply names the branch and its commits,",
+  },
+  {
+    source: "sheet git switches: pull requests off skips push, open, babysit, and land",
+    file: "poteto-mode/SKILL.md",
+    phrase: "steps that push, open, babysit, or land a PR become `skip: pull requests off`.",
+  },
+  {
+    source: "sheet git switches: an explicit request overrides the line for its task",
+    file: "poteto-mode/SKILL.md",
+    phrase: "A task that asks for a commit or a PR overrides the line for that task.",
+  },
+  {
+    source: "sheet git switches: delegate kickoffs carry an off line and override worker.md",
+    file: "poteto-mode/SKILL.md",
+    phrase:
+      "Name an off line in every delegate's kickoff, since some runtimes hide the sheet from delegates, and say it overrides `worker.md`'s PR rules.",
+  },
+  {
+    source: "sheet git switches: Opening a PR defers to poteto-mode's rule",
+    file: "poteto-mode/playbooks/opening-a-pr.md",
+    phrase:
+      "With `commits: off` or `pull requests: off` in `pstack-models.md`, stop where [poteto-mode's Non-negotiables](../SKILL.md#non-negotiables) say.",
+  },
+  {
+    source: "sheet git switches: setup-pstack step 4 asks how far pstack takes a finished change",
+    file: "setup-pstack/SKILL.md",
+    phrase: "Then ask how far pstack takes a finished change. Each answer writes the `commits` and `pull requests` lines.",
+  },
+  {
+    source: "sheet git switches: setup-pstack step 4 offers a local-branch answer",
+    file: "setup-pstack/SKILL.md",
+    phrase: "Commit on a local branch, but push nothing and open no pull request. Write `commits: on` and `pull requests: off`.",
+  },
+  {
+    source: "sheet git switches: setup-pstack step 4 offers an uncommitted answer",
+    file: "setup-pstack/SKILL.md",
+    phrase: "Leave the change uncommitted in the user's checkout. Write `commits: off` and `pull requests: off`.",
+  },
+  {
+    source: "sheet git switches: step 6's sheet writes both lines explicitly, from tools/generate.mjs",
+    file: "setup-pstack/SKILL.md",
+    phrase: "session hook: on\ncommits: on\npull requests: on\n",
+  },
+  {
+    source: "sheet git switches: step 8 reports both lines",
+    file: "setup-pstack/SKILL.md",
+    phrase: "whether the plugin hook is on, and whether commits and pull requests are on.",
+  },
+  {
+    source: "sheet git switches: Codex pastes both lines into AGENTS.md",
+    file: "setup-pstack/references/runtimes.md",
+    phrase: "Paste the `default effort`, `commits`, and `pull requests` lines into `<codex-home>/AGENTS.md` with the model rows",
+  },
+  {
+    source: "sheet git switches: Kimi and Grok skip only the session hook part of step 4",
+    file: "setup-pstack/references/runtimes.md",
+    phrase: "Ask step 4's commits and pull requests question, because the agent reads the sheet.",
+  },
+  {
+    source: "sheet git switches: runtimes without a sheet state the choice in the task",
+    file: "setup-pstack/references/runtimes.md",
+    phrase: "DeepSeek Harness and Freehand have no sheet, so tell the user to state the choice in the task there",
+  },
 ];
 
 describe("port-local skill rules", () => {

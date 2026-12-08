@@ -20,10 +20,18 @@ END {
   lines = ""
   for (i = 1; i <= n; i++) if (SHEET_OK[roles[i]]) lines = lines roles[i] ": " VALUE[roles[i]] "\n"
   if (SHEET_EFFORT_OK) lines = lines "default effort: " VALUE["default effort"] "\n"
-  if (lines == "") exit
-  if (!off) print ""
-  emit("session-start-muse-sheet.md")
-  printf "%s", lines
+  printed = !off
+  if (lines != "") {
+    if (!off) print ""
+    emit("session-start-muse-sheet.md")
+    printf "%s", lines
+    printed = 1
+  }
+  switches = sheet_switches()
+  if (switches == "") exit
+  if (printed) print ""
+  emit("session-start-git-switches.md")
+  print switches
 }
 
 function emit(name,    file, line) {

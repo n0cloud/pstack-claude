@@ -45,3 +45,9 @@ export function hasExactSheetLine(textOrLines, line) {
 export function isSessionHookOff(textOrLines) {
   return hasExactSheetLine(textOrLines, "session hook: off");
 }
+
+const GIT_SWITCHES = ["commits", "pull requests"];
+
+export function gitSwitchLines(textOrLines) {
+  return GIT_SWITCHES.map((key) => `${key}: off`).filter((line) => hasExactSheetLine(textOrLines, line));
+}
