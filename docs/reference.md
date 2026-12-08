@@ -217,6 +217,28 @@ Playbooks use the runtime's task-tracking tools or an uncommitted `todo.md` chec
 
 Use [create-verification-skill](../plugins/pstack/skills/create-verification-skill/SKILL.md) to record how the agent should run and check your project, following the [driver policy](../plugins/pstack/skills/poteto-mode/SKILL.md#non-negotiables).
 
+### Commits and pull requests
+
+Two lines in a runtime's `pstack-models.md` sheet stop pstack before it commits or opens a pull request. `setup-pstack` asks about them in step 4 and writes both lines, `on` by default. A line turns its switch off only when the whole line reads `commits: off` or `pull requests: off`. Any other value, or no line, leaves the switch on.
+
+| Line | Effect |
+| --- | --- |
+| `commits: off` | pstack leaves no commit behind. The finished change stays uncommitted in your checkout, and the reply lists the changed files. pstack also pushes nothing and opens no pull request. |
+| `pull requests: off` | pstack commits on a local branch, then pushes nothing and opens no pull request. The reply names the branch and its commits. |
+
+An explicit request in a task, such as "commit this" or "open a PR", overrides the line for that task. [poteto-mode's Non-negotiables](../plugins/pstack/skills/poteto-mode/SKILL.md#non-negotiables) hold the full rule, including how delegates that commit in their own worktrees return uncommitted work. When either line is off, the lead names it in each delegate's kickoff, because on some runtimes a delegate never sees the sheet.
+
+Each runtime gets the lines to the agent in its own way:
+
+| Runtime | Delivery |
+| --- | --- |
+| Claude Code, Pi, OpenCode 2, Gemini CLI | The whole sheet is in the session context, through the include line, the Pi system prompt, or the OpenCode `instructions` array. |
+| Codex | Paste the two lines into `AGENTS.md` in the Codex home, with the model rows. |
+| MiniMax Code, Kimi Code CLI, Grok Build, Vibe | The agent reads the sheet before a skill that needs a role model, and `poteto-mode` is one. |
+| GitHub Copilot, Muse, Antigravity | The `SessionStart` hook forwards each `off` line, with the session hook on or off. |
+| OMP | The plugin injects each `off` line, with the session hook on or off. |
+| DeepSeek Harness, Freehand | No sheet. State the choice in the task, such as "do not commit". |
+
 ## Maintenance
 
 ### Repository layout
