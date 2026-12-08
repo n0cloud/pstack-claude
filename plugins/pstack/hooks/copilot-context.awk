@@ -3,11 +3,6 @@
 # closing tag. Run after json.awk and setup-pstack's sheet.awk, with the sheet
 # as input, -v found=<1 when the sheet exists>, -v off=<1 when the session hook
 # is off>, and PSTACK_HOOKS=<this directory> in the environment.
-# With the session hook off, the context is a valid sheet's note and role lines
-# alone, without the mandate or the Copilot notes, and with no valid sheet
-# nothing is printed.
-# A git switch line the sheet holds exactly (sheet_switches) is forwarded after
-# those, with the hook on or off and whether or not the sheet is valid.
 # Only a valid sheet's known role lines reach the context, rebuilt from their
 # checked values, so no other text in the sheet does.
 { sheet_add($0) }

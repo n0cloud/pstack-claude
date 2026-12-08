@@ -541,8 +541,7 @@ describe.skipIf(process.platform !== "win32" && !required)("Windows Muse Session
     });
   }
 
-  // The same bytes as muse-context.awk prints for each sheet in session-hook.test.mjs.
-  for (const { name, sheet, lines } of gitSwitchCases) {
+  for (const { name, sheet, forwarded: lines } of gitSwitchCases) {
     test(`forwards ${lines.length ? lines.join(", ") : "no switch lines"} for a sheet with ${name}`, () => {
       const block = lines.length ? `${gitSwitchNote}\n${lines.join("\n")}\n` : "";
       expect(runMuseHook({ sheet })).toEqual({ status: 0, out: museMandate + (lines.length ? `\n${block}` : ""), err: "" });
@@ -690,9 +689,8 @@ describe.skipIf(process.platform !== "win32" && !required)("Windows Copilot Sess
     expect(runCopilotHook("SessionStart", { sessionHook: "off" })).toEqual({ status: 0, out: "", err: "" });
   });
 
-  // The same bytes as copilot-context.awk prints for each sheet in session-hook.test.mjs.
   const savedBlock = `${asText(copilotRead("session-start-copilot-sheet.md"))}\n\n${roleLines().join("\n")}`;
-  for (const { name, sheet, lines } of gitSwitchCases) {
+  for (const { name, sheet, forwarded: lines } of gitSwitchCases) {
     const block = gitSwitchBlock(lines);
     test(`a valid sheet forwards ${lines.length ? lines.join(", ") : "no switch lines"} for a sheet with ${name}`, () => {
       if (typeof sheet !== "string" || sheet.startsWith("\ufeff")) return;

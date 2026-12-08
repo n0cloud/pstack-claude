@@ -1,11 +1,7 @@
 // The question every session hook answers about `session hook: off`, in the
 // form tools/runtimes.mjs declares for it. Off drops the mandate. A hook that
 // injects the sheet's role lines keeps them with it off, since nothing else
-// may put them in front of the agent (#640, #654, #670). Only a hook that
-// takes no model or role lines from the sheet may inject nothing with it off,
-// or keep its other text. A hook that also forwards the sheet's switch lines
-// (`commits: off`, `pull requests: off`) says so with `switches`, and forwards
-// them with the session hook off too, since the agent cannot read them.
+// may put them in front of the agent (#640, #654, #670).
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
@@ -31,7 +27,7 @@ export const everyRoleSheet = (model, panel = model) =>
 // nothing from the sheet. A runtime that does not declare `tests` as proving
 // its form throws, so a call cannot run under a form no row declares, and
 // tests/runtime-obligations.test.mjs fails a declared file that never calls.
-export function sessionHookOffCases(runtime, tests, { run, mandate, sheet, roles = [], switches = false }) {
+export function sessionHookOffCases(runtime, tests, { run, mandate, sheet, roles = [], forwardsSwitches = false }) {
   const declared = OBLIGED.find((subject) => subject.name === runtime)?.sessionHookOff;
   if (declared?.cases !== tests && declared?.windowsCases !== tests) {
     throw new Error(`tools/runtimes.mjs does not declare ${tests} as proving what session hook: off does on ${runtime}`);
@@ -67,7 +63,7 @@ export function sessionHookOffCases(runtime, tests, { run, mandate, sheet, roles
     else expect(off.trim()).not.toBe("");
   });
 
-  if (switches) {
+  if (forwardsSwitches) {
     test(`${runtime}: session hook: off keeps the switch lines it forwards`, async () => {
       const lines = ["commits: off", "pull requests: off"];
       const block = gitSwitchBlock(lines);
@@ -76,7 +72,6 @@ export function sessionHookOffCases(runtime, tests, { run, mandate, sheet, roles
       expect(on).toContain(block);
       expect(off).toContain(block);
       expect(off).not.toContain(mandate);
-      // Only the sheet's exact lines change what a hook forwards.
       expect(await run(`${sheet}commits: OFF\nsession hook: off\n`)).not.toContain("commits: OFF");
     });
   }

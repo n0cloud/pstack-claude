@@ -86,8 +86,6 @@ describe("OMP marketplace plugin", () => {
 });
 
 describe("sheet switch lines", () => {
-  // Every main and subagent turn carries the sheet's exact switch lines, with
-  // routing on or off, after whatever else the turn injects.
   test("reach main and subagent turns with routing on and off, and nothing else changes", () => {
     const home = mkdtempSync(join(tmpdir(), "pstack-omp-switches-"));
     try {
@@ -108,7 +106,7 @@ describe("sheet switch lines", () => {
       const plainOff = run("future role: x\n", true);
       expect(plain.main[0]).toContain("<EXTREMELY_IMPORTANT>");
       expect(plainOff.main[0]).not.toContain("<EXTREMELY_IMPORTANT>");
-      for (const { name, sheet: contents, lines } of gitSwitchCases) {
+      for (const { name, sheet: contents, forwarded: lines } of gitSwitchCases) {
         for (const routingOff of typeof contents === "string" ? [false, true] : [false]) {
           const got = run(contents, routingOff);
           const want = routingOff ? plainOff : plain;

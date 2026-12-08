@@ -3,8 +3,7 @@
 # setup-pstack's sheet.awk, with the sheet as input, -v found=<1 when the
 # sheet exists>, -v off=<1 when the session hook is off>, and
 # PSTACK_HOOKS=<this directory> in the environment. With the session hook off,
-# the mandate is left out and the saved model choices stay. A git switch line
-# the sheet holds exactly (sheet_switches) follows them, with the hook on or off.
+# the mandate is left out and the saved model choices stay.
 # Only known role lines whose entries are model IDs or aliases reach the
 # output, rebuilt from their checked values, so no other text in the sheet
 # does. Unlike the Copilot sheet check, a panel of one vendor is fine here:

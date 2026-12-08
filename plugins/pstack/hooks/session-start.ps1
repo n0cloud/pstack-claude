@@ -99,10 +99,6 @@ function ModelSheet([string[]] $lines) {
     [pscustomobject]@{ Problems = $(if ($problems) { $problems.Substring(2) } else { '' }); RoleLines = $roleLines }
 }
 
-# sheet.awk's sheet_switches(): the constant line `<key>: off` for each git
-# switch key, in table order, whose whole decoded line is exactly that text.
-# Sheet text never reaches the output. The table is mirrored in sheet.awk and
-# lib/model-sheet.mjs.
 function GitSwitchLines([string[]] $lines) {
     $found = @()
     foreach ($key in @('commits', 'pull requests')) {
@@ -173,7 +169,7 @@ if ($off -and $Runtime -cne 'muse' -and $Runtime -cne 'copilot') {
 
 $output = if ($off) { '' } else { ReadHookFile $context }
 # Muse reads stdout as plain context, so the sheet's checked role lines follow
-# the mandate, then the git switch lines, as muse-context.awk prints them.
+# the mandate, as muse-context.awk prints them.
 if ($Runtime -ceq 'muse') {
     $output = AsLines $output
     $roleLines = if ($null -eq $sheetLines) { @() } else { @((ModelSheet $sheetLines).RoleLines) }
@@ -189,9 +185,7 @@ if ($Runtime -ceq 'muse') {
 }
 # Copilot reads one JSON object, as copilot-context.awk prints it: the mandate
 # with the Copilot notes and the sheet's role lines or setup's note before its
-# closing tag. With the hook off, it is a valid sheet's note and role lines
-# without the mandate, or nothing. A git switch block follows either way, as
-# copilot-context.awk adds it, even when the sheet is invalid.
+# closing tag.
 if ($Runtime -ceq 'copilot') {
     $state = if ($null -eq $sheetLines) { $null } else { ModelSheet $sheetLines }
     $valid = $null -ne $state -and $state.Problems.Length -eq 0

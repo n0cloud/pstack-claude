@@ -62,14 +62,14 @@ const shells = {
     mandate: mandate.slice(0, mandate.indexOf(close)),
     sheet: copilotSheet,
     roles: [read("hooks/session-start-copilot-sheet.md").trim(), ...copilotSheet.trim().split("\n")],
-    switches: true,
+    forwardsSwitches: true,
   },
   Muse: {
     run: (sheet) => runSh({ command: museHook, sheetDir: ".config/muse", env: { CLAUDE_PLUGIN_ROOT: undefined, MUSE_PLUGIN_ROOT: pluginRoot } }, sheet),
     mandate: read("hooks/session-start-muse.md").trimEnd(),
     sheet: "bug-fix: muse-wonder-1.0\n",
     roles: [read("hooks/session-start-muse-sheet.md").trim(), "bug-fix: muse-wonder-1.0"],
-    switches: true,
+    forwardsSwitches: true,
   },
   "MiniMax Code": {
     run: (sheet) => runSh({ command: sessionStart("hooks/hooks.json"), sheetDir: ".minimax", env: { MINIMAX_PLUGIN_ROOT: pluginRoot } }, sheet),
@@ -82,7 +82,7 @@ const shells = {
     mandate: read("hooks/session-start-agy.md").trimEnd(),
     sheet: "bug-fix: pro\ninterrogate reviewers: inherit, pro\n",
     roles: [read("hooks/session-start-agy-sheet.md").trimEnd(), "bug-fix: pro", "interrogate reviewers: inherit, pro"],
-    switches: true,
+    forwardsSwitches: true,
   },
   Vibe: {
     run: (sheet) => json(runSh({ command: vibeHook, sheetDir: ".vibe", env: { PLUGIN_ROOT: pluginRoot } }, sheet), (out) => out.hook_specific_output?.additional_context),
@@ -161,7 +161,7 @@ async function openCodeSystem(sheet) {
 
 const modules = {
   Pi: { run: piSections, mandate: mandate.replaceAll("pstack:", ""), sheet: "swarm workers: opus\n", roles: ["swarm workers: opus"] },
-  OMP: { run: ompMain, mandate, sheet: everyRoleSheet("claude-opus-5"), switches: true },
+  OMP: { run: ompMain, mandate, sheet: everyRoleSheet("claude-opus-5"), forwardsSwitches: true },
   "OpenCode 2": { run: openCodeSystem, mandate: read("hooks/session-start-opencode.md").trimEnd(), sheet: everyRoleSheet("anthropic/claude-opus-5") },
 };
 

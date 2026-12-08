@@ -89,10 +89,6 @@ function sheet_value(line) {
   return sheet_trim(substr(line, index(line, ":") + 1))
 }
 
-# The user's switches: the constant line `<name>: off` for each switch whose
-# whole decoded line is exactly that text, in table order, joined by newlines,
-# or "" for none. Sheet text never reaches the output. session-start.ps1 and
-# lib/model-sheet.mjs mirror the table and the test.
 function sheet_switches(    keys, n, i, j, out) {
   n = split("commits|pull requests", keys, "|")
   out = ""

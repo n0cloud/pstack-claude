@@ -859,13 +859,9 @@ describe("a plugin root with a backslash", () => {
   });
 });
 
-// The sheet's exact `commits: off` and `pull requests: off` lines reach the
-// agent on the runtimes whose hook, not the agent, reads the sheet, whether or
-// not the rest of the sheet is usable and with the session hook on or off.
 describe("sheet switch lines in the Copilot, Muse, and Antigravity hooks", () => {
   const hookOff = { PSTACK_SESSION_HOOK: "off" };
 
-  // Copilot puts the block after the saved or setup note, inside the mandate's closing tag.
   const copilotCtx = (sheet, env) => {
     const r = runHook("copilot", sheet, undefined, env);
     expect({ status: r.status, err: r.err }).toEqual({ status: 0, err: "" });
@@ -876,7 +872,7 @@ describe("sheet switch lines in the Copilot, Muse, and Antigravity hooks", () =>
   const baseRoles = `${sheetNote}\n\n${sheetLines().join("\n")}`;
   const stringSheet = (sheet) => typeof sheet === "string" && !sheet.startsWith("\ufeff");
 
-  for (const { name, sheet, lines } of gitSwitchCases) {
+  for (const { name, sheet, forwarded: lines } of gitSwitchCases) {
     test(`Copilot with a valid sheet and the hook on, for a sheet with ${name}`, () => {
       if (!stringSheet(sheet)) return;
       expect(copilotCtx(validSheet() + sheet)).toBe(lines.length ? `${base.slice(0, end)}\n${gitSwitchBlock(lines)}\n${base.slice(end)}` : base);

@@ -12,8 +12,7 @@
 # auto) reach the output, rebuilt from their checked values, so no other text
 # in the sheet does. invoke_subagent takes no reasoning effort, so a known
 # effort suffix is dropped before the check. A known role whose line fails it
-# is named from the stamped role list, never from the sheet. A git switch line
-# the sheet holds exactly (sheet_switches) follows them, with the hook on or off.
+# is named from the stamped role list, never from the sheet.
 { sheet_add($0) }
 
 END {

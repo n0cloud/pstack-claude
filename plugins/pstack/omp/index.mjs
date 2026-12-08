@@ -11,8 +11,6 @@ const marker = "[pstack OMP instructions]";
 const adapter = `${marker}
 A pstack skill's URL is skill://pstack/<name> when OMP's skill list names pstack/<name>, and skill://<name> otherwise; read a file inside it as that URL followed by /<path>. Before following a pstack skill, read skill://poteto-mode/references/omp-tools.md, or skill://pstack/poteto-mode/references/omp-tools.md when the list names pstack/poteto-mode, for OMP tool and model mappings. Resolve every pstack:<name> skill in the following instructions by reading its URL. For example, read skill://poteto-mode for pstack:poteto-mode, or skill://pstack/poteto-mode when the list names pstack/poteto-mode. Do not read pstack skills by their absolute install path, which can sit in a folder the user restricted.`;
 
-// Every turn, routing on or off, carries the sheet's git switch lines, since
-// the agent never reads the sheet.
 function instructions(routed, switches) {
   const parts = [adapter];
   if (routed) parts.push(mandate);
