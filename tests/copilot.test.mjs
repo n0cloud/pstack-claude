@@ -78,7 +78,7 @@ describe("Copilot setup questions", () => {
 
   test("step 6's sheet shape has a line for every role in models.json", () => {
     const sheetShape = skill.slice(skill.indexOf("### 6. Write the override sheet"), skill.indexOf("### 7."));
-    const shaped = [...sheetShape.matchAll(/^([a-z][a-z ,-]*): /gm)].map((m) => m[1]).filter((r) => r !== "session hook" && r !== "default effort");
+    const shaped = [...sheetShape.matchAll(/^([a-z][a-z ,-]*): /gm)].map((m) => m[1]).filter((r) => !["session hook", "default effort", "commits", "pull requests"].includes(r));
     expect(shaped).toEqual(roles);
   });
 
@@ -89,7 +89,7 @@ describe("Copilot setup questions", () => {
     expect(listed.sort()).toEqual(models.roles.map((r) => [r.tier, r.role]).sort());
   });
 
-  test("asks by tier, panel slot, override, and hook, in order", () => {
+  test("asks by tier, panel slot, override, hook, and commits, in order", () => {
     const steps = [
       "0. **Session model.**",
       "1. **Default model.**",
@@ -101,6 +101,7 @@ describe("Copilot setup questions", () => {
       "7. **Overrides.**",
       "8. **Session hook.**",
       "9. **Default effort.**",
+      "10. **Commits and pull requests.**",
     ];
     const at = steps.map((step) => sequence.indexOf(step));
     expect(at.every((i) => i >= 0)).toBe(true);
