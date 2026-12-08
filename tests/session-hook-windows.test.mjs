@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { RUNTIMES, sessionHookOffIn, sheetReadersIn, WINDOWS_COMMAND_FORMS, windowsSessionStart } from "../tools/runtimes.mjs";
 import { everyRoleSheet, sessionHookOffCases } from "./session-hook-off.mjs";
-import { roleCases, sessionHookValues, sheetCasesFor, writeSheet } from "./session-hook-sheets.mjs";
+import { gitSwitchBlock, gitSwitchCases, gitSwitchNote, roleCases, sessionHookValues, sheetCasesFor, writeSheet } from "./session-hook-sheets.mjs";
 
 const TESTS = "tests/session-hook-windows.test.mjs";
 const pluginRoot = fileURLToPath(new URL("../plugins/pstack/", import.meta.url));
@@ -541,6 +541,23 @@ describe.skipIf(process.platform !== "win32" && !required)("Windows Muse Session
     });
   }
 
+  // The same bytes as muse-context.awk prints for each sheet in session-hook.test.mjs.
+  for (const { name, sheet, lines } of gitSwitchCases) {
+    test(`forwards ${lines.length ? lines.join(", ") : "no switch lines"} for a sheet with ${name}`, () => {
+      const block = lines.length ? `${gitSwitchNote}\n${lines.join("\n")}\n` : "";
+      expect(runMuseHook({ sheet })).toEqual({ status: 0, out: museMandate + (lines.length ? `\n${block}` : ""), err: "" });
+      expect(runMuseHook({ sheet, sessionHook: "off" })).toEqual({ status: 0, out: block, err: "" });
+    });
+  }
+
+  test("puts the switch lines after the saved role lines", () => {
+    const sheet = "commits: off\nbug-fix: muse-wonder-1.0\n";
+    const roles = `${museSheetNote}bug-fix: muse-wonder-1.0\n`;
+    const block = `${gitSwitchNote}\ncommits: off\n`;
+    expect(runMuseHook({ sheet })).toEqual({ status: 0, out: `${museMandate}\n${roles}\n${block}`, err: "" });
+    expect(runMuseHook({ sheet, sessionHook: "off" })).toEqual({ status: 0, out: `${roles}\n${block}`, err: "" });
+  });
+
   test("XDG_CONFIG_HOME moves the sheet, and USERPROFILE is the fallback", () => {
     expect(runMuseHook({ sheet: "session hook: off\n", xdg: true })).toEqual({ status: 0, out: "", err: "" });
     expect(runMuseHook({ sheet: "session hook: off\n" })).toEqual({ status: 0, out: "", err: "" });
@@ -673,6 +690,29 @@ describe.skipIf(process.platform !== "win32" && !required)("Windows Copilot Sess
     expect(runCopilotHook("SessionStart", { sessionHook: "off" })).toEqual({ status: 0, out: "", err: "" });
   });
 
+  // The same bytes as copilot-context.awk prints for each sheet in session-hook.test.mjs.
+  const savedBlock = `${asText(copilotRead("session-start-copilot-sheet.md"))}\n\n${roleLines().join("\n")}`;
+  for (const { name, sheet, lines } of gitSwitchCases) {
+    const block = gitSwitchBlock(lines);
+    test(`a valid sheet forwards ${lines.length ? lines.join(", ") : "no switch lines"} for a sheet with ${name}`, () => {
+      if (typeof sheet !== "string" || sheet.startsWith("\ufeff")) return;
+      const valid = fullSheet(roleLines()) + sheet;
+      expect(copilotSessionContext(valid)).toBe(copilotContext(...[savedBlock, ...(lines.length ? [block] : [])]));
+      expect(copilotSessionContext(valid, "off")).toBe(`${savedBlock}\n${lines.length ? `\n${block}\n` : ""}`);
+    });
+
+    test(`an invalid sheet forwards ${lines.length ? lines.join(", ") : "no switch lines"} for a sheet with ${name}`, () => {
+      const on = copilotSessionContext(sheet);
+      expect(on).toContain(setupBlock);
+      expect(on.includes(gitSwitchNote)).toBe(lines.length > 0);
+      if (lines.length) expect(on).toContain(`\n\n${block}\n${close}`);
+      const off = runCopilotHook("SessionStart", { sheet, sessionHook: "off" });
+      expect(off.status).toBe(0);
+      expect(off.err).toBe("");
+      expect(off.out.trim() ? JSON.parse(off.out).additionalContext : "").toBe(lines.length ? `${block}\n` : "");
+    });
+  }
+
   test("panel vendors: any accepts a one-vendor panel", () => {
     const lines = [...roleLines({ "arena runners": "claude-opus-5, claude-sonnet-5" }), "panel vendors: any"];
     expect(copilotSessionContext(fullSheet(lines))).not.toContain("sheet invalid");
@@ -767,18 +807,21 @@ const offRuns = {
     mandate: mandate.slice(0, mandate.indexOf(close)),
     sheet: `${roleLines().join("\n")}\n`,
     roles: [asText(copilotRead("session-start-copilot-sheet.md")), ...roleLines()],
+    switches: true,
   },
   Muse: {
     run: (sheet) => output(runMuseHook({ sheet: sheet ?? undefined })),
     mandate: museMandate.trimEnd(),
     sheet: "bug-fix: muse-wonder-1.0\n",
     roles: [museSheetNote.trim(), "bug-fix: muse-wonder-1.0"],
+    switches: true,
   },
   Antigravity: {
     run: (sheet) => runAgyHook({ sheet: sheet ?? undefined }).out.injectSteps?.[0]?.systemMessage?.systemMessage ?? "",
     mandate: readFileSync(join(pluginRoot, "hooks/session-start-agy.md"), "utf8").trimEnd(),
     sheet: "bug-fix: pro\ninterrogate reviewers: inherit, pro\n",
     roles: [readFileSync(join(pluginRoot, "hooks/session-start-agy-sheet.md"), "utf8").trimEnd(), "bug-fix: pro", "interrogate reviewers: inherit, pro"],
+    switches: true,
   },
   Vibe: {
     run: (sheet) => injected(runVibeCmdHook({ sheet: sheet ?? undefined }), (out) => out.hook_specific_output?.additional_context),

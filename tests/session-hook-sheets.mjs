@@ -7,7 +7,7 @@
 // `session hook: off` turns the hook off. A sheet that cannot be read as a
 // file, or that starts with the UTF-16 LE byte-order mark but is not valid
 // UTF-16 LE, leaves the hook on, as a missing sheet does.
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { sheetReadersIn } from "../tools/runtimes.mjs";
 
@@ -122,6 +122,38 @@ export const roleCases = [
   { name: "UTF-16 LE after a byte-order mark", sheet: Buffer.from("\ufeffbug-fix: m-1\r\ndefault effort: max\r\n", "utf16le"), roles: ["bug-fix: m-1", "default effort: max"] },
   { name: "UTF-16 LE with an odd byte count", sheet: Buffer.concat([Buffer.from("\ufeffbug-fix: m-1\n", "utf16le"), Buffer.from([0x0a])]), roles: [] },
   { name: "a NUL inside an entry", sheet: "bug-fix: m-\u00001\n", roles: [] },
+];
+
+// The git switch grammar every hook that forwards the sheet's switches must
+// agree on: `commits: off` and `pull requests: off` are each forwarded as that
+// constant line when the whole decoded line is exactly that text, in that order
+// whatever the sheet's, and nothing else is: not `commits: OFF`, ` commits: off`,
+// `commits: off `, or `commits: on`. `lines` is what the hook forwards.
+// `gitSwitchBlock` is the note that introduces them, then the lines.
+export const gitSwitchNote = readFileSync(new URL("../plugins/pstack/hooks/session-start-git-switches.md", import.meta.url), "utf8").trimEnd();
+export const gitSwitchBlock = (lines) => `${gitSwitchNote}\n${lines.join("\n")}`;
+
+export const gitSwitchCases = [
+  { name: "no switch line", sheet: "future role: x\n", lines: [] },
+  { name: "commits alone", sheet: "commits: off\n", lines: ["commits: off"] },
+  { name: "pull requests alone", sheet: "pull requests: off\n", lines: ["pull requests: off"] },
+  { name: "both, pull requests first", sheet: "pull requests: off\nfuture role: x\ncommits: off\n", lines: ["commits: off", "pull requests: off"] },
+  { name: "both with CRLF endings and a byte-order mark", sheet: "\ufeffcommits: off\r\npull requests: off\r\n", lines: ["commits: off", "pull requests: off"] },
+  { name: "both in UTF-16 LE", sheet: Buffer.from("\ufeffcommits: off\r\npull requests: off\r\n", "utf16le"), lines: ["commits: off", "pull requests: off"] },
+  { name: "one switch twice", sheet: "commits: off\ncommits: off\n", lines: ["commits: off"] },
+  { name: "no trailing newline", sheet: "commits: off", lines: ["commits: off"] },
+  { name: "on", sheet: "commits: on\npull requests: on\n", lines: [] },
+  { name: "an uppercase value", sheet: "commits: OFF\npull requests: Off\n", lines: [] },
+  { name: "a leading space", sheet: " commits: off\n\tpull requests: off\n", lines: [] },
+  { name: "a trailing space", sheet: "commits: off \npull requests: off\t\n", lines: [] },
+  { name: "a longer value", sheet: "commits: offline\npull requests: off now\n", lines: [] },
+  { name: "a capitalised key", sheet: "Commits: off\nPull requests: off\n", lines: [] },
+  { name: "no space after the colon", sheet: "commits:off\n", lines: [] },
+  { name: "a space before the colon", sheet: "commits : off\n", lines: [] },
+  { name: "a CR before the CRLF", sheet: "commits: off\r\r\n", lines: [] },
+  { name: "a NUL inside off", sheet: "commits: o\u0000ff\n", lines: [] },
+  { name: "a near miss beside a real switch", sheet: "commits: OFF\npull requests: off\n", lines: ["pull requests: off"] },
+  { name: "a switch key inside another line", sheet: "future role: commits: off\n", lines: [] },
 ];
 
 // Write a case's sheet at path; UNREADABLE puts a directory there instead, and

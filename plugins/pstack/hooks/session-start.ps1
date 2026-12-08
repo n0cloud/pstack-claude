@@ -99,6 +99,18 @@ function ModelSheet([string[]] $lines) {
     [pscustomobject]@{ Problems = $(if ($problems) { $problems.Substring(2) } else { '' }); RoleLines = $roleLines }
 }
 
+# sheet.awk's sheet_switches(): the constant line `<key>: off` for each git
+# switch key, in table order, whose whole decoded line is exactly that text.
+# Sheet text never reaches the output. The table is mirrored in sheet.awk and
+# lib/model-sheet.mjs.
+function GitSwitchLines([string[]] $lines) {
+    $found = @()
+    foreach ($key in @('commits', 'pull requests')) {
+        if (HasOrdinal $lines "${key}: off") { $found += "${key}: off" }
+    }
+    $found
+}
+
 # Each runtime's hooks file passes its own name, as for session-start.sh.
 switch -CaseSensitive ($Runtime) {
     'codex' {
@@ -161,7 +173,7 @@ if ($off -and $Runtime -cne 'muse' -and $Runtime -cne 'copilot') {
 
 $output = if ($off) { '' } else { ReadHookFile $context }
 # Muse reads stdout as plain context, so the sheet's checked role lines follow
-# the mandate, as muse-context.awk prints them.
+# the mandate, then the git switch lines, as muse-context.awk prints them.
 if ($Runtime -ceq 'muse') {
     $output = AsLines $output
     $roleLines = if ($null -eq $sheetLines) { @() } else { @((ModelSheet $sheetLines).RoleLines) }
@@ -169,18 +181,27 @@ if ($Runtime -ceq 'muse') {
         if (-not $off) { $output += "`n" }
         $output += (AsLines (ReadHookFile 'session-start-muse-sheet.md')) + (($roleLines -join "`n") + "`n")
     }
+    $switchLines = @(GitSwitchLines $sheetLines)
+    if ($switchLines.Count -gt 0) {
+        if (-not $off -or $roleLines.Count -gt 0) { $output += "`n" }
+        $output += (AsLines (ReadHookFile 'session-start-git-switches.md')) + (($switchLines -join "`n") + "`n")
+    }
 }
 # Copilot reads one JSON object, as copilot-context.awk prints it: the mandate
 # with the Copilot notes and the sheet's role lines or setup's note before its
 # closing tag. With the hook off, it is a valid sheet's note and role lines
-# without the mandate, or nothing.
+# without the mandate, or nothing. A git switch block follows either way, as
+# copilot-context.awk adds it, even when the sheet is invalid.
 if ($Runtime -ceq 'copilot') {
     $state = if ($null -eq $sheetLines) { $null } else { ModelSheet $sheetLines }
     $valid = $null -ne $state -and $state.Problems.Length -eq 0
     if ($valid) { $saved = (AsText (ReadHookFile 'session-start-copilot-sheet.md')) + "`n`n" + ($state.RoleLines -join "`n") }
+    $switchLines = @(GitSwitchLines $sheetLines)
+    $switches = if ($switchLines.Count -gt 0) { (AsText (ReadHookFile 'session-start-git-switches.md')) + "`n" + ($switchLines -join "`n") } else { '' }
     if ($off) {
-        if (-not $valid) { exit 0 }
-        $output = $saved
+        if (-not $valid -and $switches.Length -eq 0) { exit 0 }
+        $output = if ($valid) { $saved } else { '' }
+        if ($switches.Length -gt 0) { $output += $(if ($output.Length -gt 0) { "`n`n" } else { '' }) + $switches }
     } else {
         $notes = AsText (ReadHookFile 'session-start-copilot.md')
         if ($valid) {
@@ -189,6 +210,7 @@ if ($Runtime -ceq 'copilot') {
             if ($null -ne $state) { $notes += "`n`nsheet invalid: $($state.Problems)" }
             $notes += "`n`n" + (AsText (ReadHookFile 'session-start-copilot-setup.md'))
         }
+        if ($switches.Length -gt 0) { $notes += "`n`n" + $switches }
         $output = AsText $output
         $close = $output.IndexOf('</EXTREMELY_IMPORTANT>', [System.StringComparison]::Ordinal)
         if ($close -ge 0) { $output = $output.Substring(0, $close) + "`n" + $notes + "`n" + $output.Substring($close) } else { $output += "`n" + $notes }
