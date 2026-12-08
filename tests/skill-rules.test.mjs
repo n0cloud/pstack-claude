@@ -490,6 +490,53 @@ const rules = [
     phrase:
       "When the session cannot wake itself after the turn ends, there is no wake mechanism to pick. Say so before the first iteration, and run only while the turn is active.",
   },
+  {
+    source: "sheet git switches: commits off leaves the finished change uncommitted",
+    file: "poteto-mode/SKILL.md",
+    phrase: "`commits: off` in `pstack-models.md` → leave the finished change uncommitted in the user's checkout, and list the changed files in the reply.",
+  },
+  {
+    source: "sheet git switches: commits off skips every git step, push and PR included",
+    file: "poteto-mode/SKILL.md",
+    phrase: "Steps that commit, rebase, push, or open or land a PR become `skip: commits off`.",
+  },
+  {
+    source: "sheet git switches: a delegate's scratch commits reach the user's checkout uncommitted",
+    file: "poteto-mode/SKILL.md",
+    phrase: "Bring a delegate's worktree commits into the checkout uncommitted with `git diff --binary <base> <branch> | git apply`, then remove its worktree and branch.",
+  },
+  {
+    source: "sheet git switches: a delegate gets the lead's uncommitted changes by copy",
+    file: "poteto-mode/SKILL.md",
+    phrase: "Copy your uncommitted changes into a delegate's worktree instead of committing them.",
+  },
+  {
+    source: "sheet git switches: pull requests off keeps commits on a local branch",
+    file: "poteto-mode/SKILL.md",
+    phrase: "`pull requests: off` → commit on a local branch, but push nothing and open no PR. The reply names the branch and its commits,",
+  },
+  {
+    source: "sheet git switches: pull requests off skips push, open, babysit, and land",
+    file: "poteto-mode/SKILL.md",
+    phrase: "steps that push, open, babysit, or land a PR become `skip: pull requests off`.",
+  },
+  {
+    source: "sheet git switches: an explicit request overrides the line for its task",
+    file: "poteto-mode/SKILL.md",
+    phrase: "A task that asks for a commit or a PR overrides the line for that task.",
+  },
+  {
+    source: "sheet git switches: delegate kickoffs carry an off line and override worker.md",
+    file: "poteto-mode/SKILL.md",
+    phrase:
+      "Name an off line in every delegate's kickoff, since some runtimes hide the sheet from delegates, and say it overrides `worker.md`'s PR rules.",
+  },
+  {
+    source: "sheet git switches: Opening a PR defers to poteto-mode's rule",
+    file: "poteto-mode/playbooks/opening-a-pr.md",
+    phrase:
+      "With `commits: off` or `pull requests: off` in `pstack-models.md`, stop where [poteto-mode's Non-negotiables](../SKILL.md#non-negotiables) say.",
+  },
 ];
 
 describe("port-local skill rules", () => {
